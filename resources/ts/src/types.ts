@@ -244,6 +244,7 @@ export interface AppSettings {
   scale_hardware_checklist?: string;
   weight_decimals?: string;
   receipt_width?: string;
+  receipt_after_sale?: 'preview' | 'print' | 'hidden';
 }
 
 export interface ExpiryAlert {

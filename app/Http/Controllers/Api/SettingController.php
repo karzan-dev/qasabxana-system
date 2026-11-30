@@ -43,6 +43,7 @@ class SettingController extends Controller
             'scale_baud_rate' => 'nullable|integer|in:1200,2400,4800,9600,19200,38400,57600,115200',
             'weight_decimals' => 'nullable|integer|in:2,3',
             'receipt_width' => 'nullable|in:58mm,80mm,a4',
+            'receipt_after_sale' => 'sometimes|required|in:preview,print,hidden',
             'scale_label_enabled' => 'sometimes|boolean',
             'scale_label_prefixes' => 'sometimes|required|string|max:100|regex:/^[0-9]{1,3}(\s*,\s*[0-9]{1,3})*$/D',
             'scale_label_plu_length' => 'sometimes|integer|in:4,5,6',
@@ -72,7 +73,7 @@ class SettingController extends Controller
             'expiry_warning_days', 'expiry_urgent_days', 'expiry_alerts_expired',
             'expiry_alerts_bell', 'expiry_alerts_dashboard',
             'scale_enabled', 'scale_mode', 'scale_port', 'scale_baud_rate',
-            'weight_decimals', 'receipt_width',
+            'weight_decimals', 'receipt_width', 'receipt_after_sale',
             ...array_keys(ScaleLabel::DEFAULTS),
         ];
 

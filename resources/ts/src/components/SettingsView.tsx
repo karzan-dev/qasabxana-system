@@ -45,6 +45,17 @@ export function SettingsView() {
         <div className="grid gap-4 p-4 sm:grid-cols-2">{SETTING_FIELDS.map(({ key, label, type, placeholder }) => <label key={key} className="text-xs font-semibold text-slate-700 dark:text-slate-300">{t(label)}{type === 'number' ? <NumericInput min="0" value={form[key] ?? ''} onValueChange={value => setForm(current => ({ ...current, [key]: value }))} placeholder={placeholder} className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-normal dark:border-slate-700 dark:bg-slate-950 dark:text-white" /> : <input type={type || 'text'} value={form[key]} onChange={event => setForm(current => ({ ...current, [key]: event.target.value }))} placeholder={placeholder} className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-normal dark:border-slate-700 dark:bg-slate-950 dark:text-white" />}</label>)}
           <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">{t('defaultLanguage')}<select value={form.default_language} onChange={event => setForm(current => ({ ...current, default_language: event.target.value }))} className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"><option value="ku">کوردی</option><option value="en">English</option><option value="ar">العربية</option></select></label>
           <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">{t('allowNegativeStock')}<select value={form.allow_negative_stock} onChange={event => setForm(current => ({ ...current, allow_negative_stock: event.target.value }))} className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"><option value="0">{t('no')}</option><option value="1">{t('yes')}</option></select></label>
+          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            {t('receiptAfterSale')}
+            <select value={form.receipt_after_sale ?? 'preview'} onChange={event => {
+              const mode = event.target.value as AppSettings['receipt_after_sale'];
+              if (mode) setForm(current => ({ ...current, receipt_after_sale: mode }));
+            }} className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+              <option value="preview">{t('receiptPreviewMode')}</option>
+              <option value="print">{t('receiptPrintMode')}</option>
+              <option value="hidden">{t('receiptHiddenMode')}</option>
+            </select>
+          </label>
         </div>
         <div className="border-y border-slate-200 px-4 py-3 dark:border-slate-800">
           <h2 className="text-sm font-bold text-slate-900 dark:text-white">{t('expiryAlerts')} — ئاگادارکردنەوەی بەسەرچوونی ماددەکان</h2>

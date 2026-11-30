@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { Printer, X, FileText, CheckCircle2 } from 'lucide-react';
 import type { Sale, SaleItem } from '../types';
@@ -7,9 +7,12 @@ interface ReceiptModalProps {
   sale: Sale | null;
   items: SaleItem[];
   onClose: () => void;
+  autoPrint?: boolean;
 }
 
-export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, items, onClose }) => {
+const handlePrint = () => window.print();
+
+export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, items, onClose, autoPrint }) => {
   const { t, formatCurrency, getLocalizedName, settings, isRtl, language } = useApp();
   const [receiptFormat, setReceiptFormat] = useState<'80mm' | '58mm' | 'a4'>(() => {
     const configured = settings.receipt_width;
@@ -23,15 +26,25 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, items, onClose
     }
   }, [settings.receipt_width]);
 
-  if (!sale) return null;
+  const saleId = sale?.id;
+  const logo = useRef<HTMLImageElement>(null);
+  const printedSale = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (!autoPrint || saleId === undefined || printedSale.current === saleId) return;
+    let frame = 0;
+    let cancelled = false;
+    const print = () => {
+      if (cancelled) return;
+      frame = requestAnimationFrame(() => {
+        printedSale.current = saleId;
+        handlePrint();
+      });
+    };
+    void (logo.current?.decode() ?? Promise.resolve()).then(print, print);
+    return () => { cancelled = true; cancelAnimationFrame(frame); };
+  }, [autoPrint, saleId]);
 
-  const handlePrint = () => {
-    try {
-      window.print();
-    } catch (e) {
-      console.warn("Print error or iframe restricted:", e);
-    }
-  };
+  if (!sale) return null;
 
   const storeName = language === 'en' 
     ? (settings.store_name_en || settings.store_name)
@@ -98,13 +111,13 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, items, onClose
         </div>
 
         {/* Receipt / Invoice Preview Area */}
-        <div className="receipt-print-area p-3 sm:p-6 bg-slate-100 dark:bg-slate-950/70 flex justify-center max-h-[75dvh] overflow-y-auto">
+        <div className="receipt-print-area p-3 sm:p-6 bg-slate-100 dark:bg-slate-950/70 flex items-start justify-center max-h-[75dvh] overflow-y-auto">
           
           {/* Printable Container */}
           <div
             id="printable-receipt"
             data-format={receiptFormat}
-            className={`bg-white text-black p-6 shadow-md transition-all font-mono text-xs font-bold ${
+            className={`bg-white text-black max-w-full p-6 shadow-md transition-all font-mono text-xs font-bold ${
               receiptFormat === '58mm'
                 ? 'w-[58mm] min-h-[140mm] text-[10px] p-3'
                 : receiptFormat === '80mm'
@@ -116,6 +129,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, items, onClose
             {/* Header */}
             <div className="text-center space-y-1 pb-3 border-b border-dashed border-slate-300">
               <img
+                ref={logo}
                 src="/images/butcher-brand-20261130.jpg"
                 alt={storeName}
                 className={`mx-auto object-contain ${receiptFormat === '58mm' ? 'size-10' : receiptFormat === '80mm' ? 'size-14' : 'size-20'}`}

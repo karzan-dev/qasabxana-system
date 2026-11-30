@@ -137,7 +137,7 @@ export function PosView({ mobileCheckoutHost }: { mobileCheckoutHost: HTMLDivEle
   const [discount, setDiscount] = useState('');
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
-  const [receipt, setReceipt] = useState<SaleResult | null>(null);
+  const [receipt, setReceipt] = useState<(SaleResult & { autoPrint: boolean }) | null>(null);
   const [cartLoaded, setCartLoaded] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const scanPending = useRef(false);
@@ -450,7 +450,10 @@ export function PosView({ mobileCheckoutHost }: { mobileCheckoutHost: HTMLDivEle
           notes,
         }),
       });
-      setReceipt(result.data);
+      setReceipt(settings.receipt_after_sale === 'hidden' ? null : {
+        ...result.data,
+        autoPrint: settings.receipt_after_sale === 'print',
+      });
       saleIdempotencyKey.current = null;
       setCart([]);
       setWeightInputs({});
@@ -666,7 +669,7 @@ export function PosView({ mobileCheckoutHost }: { mobileCheckoutHost: HTMLDivEle
       <ConfirmModal isOpen={repeatLabel !== null} title={t('scaleRepeatLabel')} message={t('scaleRepeatLabelDetail')}
         confirmLabel={t('addItem')} isDestructive={false} onCancel={() => { setRepeatLabel(null); setSearch(''); searchInputRef.current?.focus(); }}
         onConfirm={() => { if (repeatLabel) addLabel(repeatLabel); setRepeatLabel(null); searchInputRef.current?.focus(); }} />
-      {receipt && <ReceiptModal sale={receipt.sale} items={receipt.items.map(item => ({
+      {receipt && <ReceiptModal sale={receipt.sale} autoPrint={receipt.autoPrint} items={receipt.items.map(item => ({
         id: item.id || 0, sale_id: receipt.sale.id, product_id: item.product_id, quantity: item.quantity,
         unit_price: item.unit_price, purchase_cost: item.purchase_cost || 0, discount: item.discount || 0,
         total: item.total, profit: item.profit || 0,

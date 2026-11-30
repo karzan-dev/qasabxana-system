@@ -131,14 +131,21 @@ class RolePermissionTest extends TestCase
         $this->actingAs($settingsManager, 'sanctum')
             ->getJson('/api/settings')
             ->assertOk();
-        $this->postJson('/api/settings', [
+        $settings = [
             'expiry_alerts_enabled' => true,
             'expiry_warning_days' => 7,
             'expiry_urgent_days' => 3,
             'expiry_alerts_expired' => true,
             'expiry_alerts_bell' => true,
             'expiry_alerts_dashboard' => true,
-        ])->assertOk();
+        ];
+        foreach (['preview', 'print', 'hidden'] as $mode) {
+            $this->postJson('/api/settings', $settings + ['receipt_after_sale' => $mode])
+                ->assertOk()->assertJsonPath('data.receipt_after_sale', $mode);
+            $this->getJson('/api/settings')->assertOk()->assertJsonPath('data.receipt_after_sale', $mode);
+        }
+        $this->postJson('/api/settings', $settings + ['receipt_after_sale' => 'invalid'])
+            ->assertUnprocessable()->assertJsonValidationErrors('receipt_after_sale');
     }
 
     public function test_staff_cannot_grant_permissions_they_do_not_have_or_assign_admin_role(): void

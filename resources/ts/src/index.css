@@ -396,7 +396,22 @@
   background: #7a4651;
 }
 
-/* Print stylesheets for High-Definition Thermal & Standard printing */
+.receipt-paper {
+  font-family: 'Noto Sans Arabic', Tahoma, Arial, sans-serif;
+  font-size: 0.75rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.receipt-paper .flex.justify-between {
+  gap: 0.5rem;
+}
+
+.receipt-items :is(td, th) {
+  padding-inline: 0.1rem;
+}
+
+/* The printer driver selects thermal roll width and page length. */
 @media print {
   @page {
     margin: 0;
@@ -405,12 +420,12 @@
 
   /* Thermal receipts use their real paper width instead of the browser's default page */
   @page receipt-80mm {
-    size: 80mm auto;
+    size: auto;
     margin: 0;
   }
 
   @page receipt-58mm {
-    size: 58mm auto;
+    size: auto;
     margin: 0;
   }
 
@@ -448,26 +463,52 @@
     backdrop-filter: none !important;
   }
 
+  body:has(#printable-receipt) :not(#printable-receipt):has(#printable-receipt) {
+    display: block !important;
+    position: static !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body:has(#printable-receipt) :has(> #printable-receipt, > :has(#printable-receipt)) > :not(#printable-receipt, :has(#printable-receipt)) {
+    display: none !important;
+  }
+
   #printable-receipt {
-    position: absolute;
-    inset-inline-start: 0;
-    top: 0;
-    width: 80mm;
-    margin: 0;
-    padding: 4mm;
+    box-sizing: border-box;
+    position: static;
+    margin: 0 auto;
+    padding: 2mm;
     background: #ffffff !important;
     color: #000000 !important;
     box-shadow: none !important;
     border: none !important;
   }
 
+  #printable-receipt :is(p, span, div, td, th) {
+    color: #000 !important;
+  }
+
+  #printable-receipt img {
+    filter: grayscale(1);
+  }
+
+  .receipt-items tr {
+    break-inside: avoid;
+  }
+
   #printable-receipt[data-format="80mm"] {
     page: receipt-80mm;
+    width: 64mm;
   }
 
   #printable-receipt[data-format="58mm"] {
     page: receipt-58mm;
-    width: 58mm;
+    width: 48mm;
   }
 
   #printable-receipt[data-format="a4"] {

@@ -31,12 +31,12 @@ class SettingController extends Controller
         abort_unless($request->user()?->hasPermission('settings.manage'), 403, 'You are not authorized to manage settings.');
 
         $request->validate([
-            'expiry_alerts_enabled' => 'required|boolean',
-            'expiry_warning_days' => 'required|integer|in:3,7,15,30',
-            'expiry_urgent_days' => 'required|integer|in:1,3,7,15,30',
-            'expiry_alerts_expired' => 'required|boolean',
-            'expiry_alerts_bell' => 'required|boolean',
-            'expiry_alerts_dashboard' => 'required|boolean',
+            'expiry_alerts_enabled' => 'sometimes|required|boolean',
+            'expiry_warning_days' => 'sometimes|required|integer|in:3,7,15,30',
+            'expiry_urgent_days' => 'sometimes|required|integer|in:1,3,7,15,30',
+            'expiry_alerts_expired' => 'sometimes|required|boolean',
+            'expiry_alerts_bell' => 'sometimes|required|boolean',
+            'expiry_alerts_dashboard' => 'sometimes|required|boolean',
             'scale_enabled' => 'nullable|boolean',
             'scale_mode' => 'nullable|in:manual,web_serial',
             'scale_port' => 'nullable|string|max:100',
@@ -58,14 +58,6 @@ class SettingController extends Controller
         ]);
         $data = $request->except(['_token', '_method']);
 
-        if ((int) $data['expiry_urgent_days'] > (int) $data['expiry_warning_days']) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Urgent warning period cannot exceed the general warning period.',
-                'errors' => ['expiry_urgent_days' => ['Urgent warning period cannot exceed the general warning period.']],
-            ], 422);
-        }
-
         $allowedSettings = [
             'store_name', 'store_name_en', 'store_name_ar', 'store_phone', 'store_address',
             'currency', 'invoice_prefix', 'receipt_footer', 'default_language',
@@ -78,20 +70,34 @@ class SettingController extends Controller
         ];
 
         DB::transaction(function () use ($data, $allowedSettings) {
-            $previous = Setting::whereIn('key_name', array_keys(ScaleLabel::DEFAULTS))->lockForUpdate()->pluck('key_value', 'key_name')->all() + ScaleLabel::DEFAULTS;
-            $scale = array_intersect_key($data, ScaleLabel::DEFAULTS) + $previous;
-            $layout = ScaleLabel::layout($scale);
-            try {
-                $layouts = ScaleLabel::layouts($scale);
-            } catch (InvalidArgumentException $error) {
-                throw ValidationException::withMessages([self::layoutErrorField($layout) => [$error->getMessage()]]);
+            $expiryDefaults = ['expiry_warning_days' => '7', 'expiry_urgent_days' => '3'];
+            $expiryChanges = array_intersect_key($data, $expiryDefaults);
+            if ($expiryChanges !== []) {
+                $expiry = $expiryChanges + Setting::whereIn('key_name', array_keys($expiryDefaults))
+                    ->orderBy('key_name')->lockForUpdate()->pluck('key_value', 'key_name')->all() + $expiryDefaults;
+                if ((int) $expiry['expiry_urgent_days'] > (int) $expiry['expiry_warning_days']) {
+                    throw ValidationException::withMessages(['expiry_urgent_days' => ['Urgent warning period cannot exceed the general warning period.']]);
+                }
             }
-            if ($layouts !== ScaleLabel::layouts($previous)) {
-                ScaleLabelController::clearChecklist();
+            $scaleChanges = array_intersect_key($data, ScaleLabel::DEFAULTS);
+            if ($scaleChanges !== []) {
+                $previous = Setting::whereIn('key_name', array_keys(ScaleLabel::DEFAULTS))->lockForUpdate()->pluck('key_value', 'key_name')->all() + ScaleLabel::DEFAULTS;
+                $scale = $scaleChanges + $previous;
+                $layout = ScaleLabel::layout($scale);
+                try {
+                    $layouts = ScaleLabel::layouts($scale);
+                } catch (InvalidArgumentException $error) {
+                    throw ValidationException::withMessages([self::layoutErrorField($layout) => [$error->getMessage()]]);
+                }
+                if ($layouts !== ScaleLabel::layouts($previous)) {
+                    ScaleLabelController::clearChecklist();
+                }
+                if (array_key_exists('scale_label_prefixes', $scaleChanges)) {
+                    $data['scale_label_prefixes'] = implode(',', $layout['prefixes']);
+                }
             }
             foreach (array_intersect_key($data, array_flip($allowedSettings)) as $key => $value) {
                 $value = match ($key) {
-                    'scale_label_prefixes' => implode(',', $layout['prefixes']),
                     'scale_label_enabled' => (string) (int) $value,
                     default => (string) $value,
                 };

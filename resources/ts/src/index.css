@@ -403,6 +403,18 @@
   overflow-wrap: anywhere;
 }
 
+.receipt-logo {
+  width: 42mm;
+}
+
+.receipt-paper[data-format="58mm"] .receipt-logo {
+  width: 32mm;
+}
+
+.receipt-paper[data-format="a4"] .receipt-logo {
+  width: 48mm;
+}
+
 .receipt-paper .flex.justify-between {
   gap: 0.5rem;
 }
@@ -493,8 +505,8 @@
     color: #000 !important;
   }
 
-  #printable-receipt img {
-    filter: grayscale(1);
+  #printable-receipt .receipt-logo {
+    filter: grayscale(1) contrast(1.15);
   }
 
   .receipt-items tr {

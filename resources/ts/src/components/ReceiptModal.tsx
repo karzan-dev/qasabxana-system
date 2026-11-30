@@ -116,7 +116,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, items, onClose
             {/* Header */}
             <div className="text-center space-y-1 pb-3 border-b border-dashed border-slate-300">
               <img
-                src="/images/butcher-logo.svg"
+                src="/images/butcher-brand-20261130.jpg"
                 alt={storeName}
                 className={`mx-auto object-contain ${receiptFormat === '58mm' ? 'size-10' : receiptFormat === '80mm' ? 'size-14' : 'size-20'}`}
               />

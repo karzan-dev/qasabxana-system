@@ -28,10 +28,10 @@
   --color-rose-300: #f3a9b0;
   --color-rose-400: #e77a88;
   --color-rose-500: #d45164;
-  --color-rose-600: #b83248;
-  --color-rose-700: #8b1e2d;
+  --color-rose-600: #c32030;
+  --color-rose-700: #a31320;
   --color-rose-750: #751825;
-  --color-rose-800: #6f1624;
+  --color-rose-800: #80101a;
   --color-rose-900: #56111c;
   --color-rose-950: #360a10;
 
@@ -203,7 +203,7 @@
 }
 
 :root {
-  --color-primary: #8b1e2d;
+  --color-primary: #a31320;
   --color-primary-hover: #6f1624;
   --color-accent: #a51d33;
   --color-background: #fbf6f7;
@@ -217,7 +217,7 @@
   --color-success: #0f766e;
   --color-warning: #b45309;
   --color-danger: #b91c1c;
-  --color-info: #8b1e2d;
+  --color-info: #a31320;
 
   /* Aliases */
   --primary: var(--color-primary);

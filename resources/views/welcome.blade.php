@@ -6,8 +6,8 @@
 
     <title>Qasabxana | Butcher Shop POS</title>
 
-    <link rel="icon" href="/images/butcher-brand-20261130.jpg" type="image/jpeg">
-    <link rel="apple-touch-icon" href="/images/butcher-brand-20261130.jpg">
+    <link rel="icon" href="/images/icon-192.png" type="image/png">
+    <link rel="apple-touch-icon" href="/images/icon-192.png">
     <link rel="manifest" href="/manifest.webmanifest">
     <meta name="theme-color" content="#a31320">
     <meta name="description" content="Modern butcher shop POS with smart scale weighing, KG sales, barcode, invoices and IQD reporting.">

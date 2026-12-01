@@ -7,6 +7,7 @@
   "background_color": "#faf7f2",
   "theme_color": "#a31320",
   "icons": [
-    { "src": "/images/butcher-brand-20261130.jpg", "sizes": "1254x1254", "type": "image/jpeg", "purpose": "any" }
+    { "src": "/images/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/images/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
   ]
 }

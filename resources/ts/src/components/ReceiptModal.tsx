@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { Printer, X, FileText, CheckCircle2 } from 'lucide-react';
 import type { Sale, SaleItem } from '../types';
@@ -7,9 +7,12 @@ interface ReceiptModalProps {
   sale: Sale | null;
   items: SaleItem[];
   onClose: () => void;
+  autoPrint?: boolean;
 }
 
-export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, items, onClose }) => {
+const handlePrint = () => window.print();
+
+export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, items, onClose, autoPrint }) => {
   const { t, formatCurrency, getLocalizedName, settings, isRtl, language } = useApp();
   const [receiptFormat, setReceiptFormat] = useState<'80mm' | '58mm' | 'a4'>(() => {
     const configured = settings.receipt_width;
@@ -23,15 +26,25 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, items, onClose
     }
   }, [settings.receipt_width]);
 
-  if (!sale) return null;
+  const saleId = sale?.id;
+  const logo = useRef<HTMLImageElement>(null);
+  const printedSale = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (!autoPrint || saleId === undefined || printedSale.current === saleId) return;
+    let frame = 0;
+    let cancelled = false;
+    const print = () => {
+      if (cancelled) return;
+      frame = requestAnimationFrame(() => {
+        printedSale.current = saleId;
+        handlePrint();
+      });
+    };
+    void Promise.allSettled([logo.current?.decode(), document.fonts.ready]).then(print);
+    return () => { cancelled = true; cancelAnimationFrame(frame); };
+  }, [autoPrint, saleId]);
 
-  const handlePrint = () => {
-    try {
-      window.print();
-    } catch (e) {
-      console.warn("Print error or iframe restricted:", e);
-    }
-  };
+  if (!sale) return null;
 
   const storeName = language === 'en' 
     ? (settings.store_name_en || settings.store_name)
@@ -98,29 +111,32 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, items, onClose
         </div>
 
         {/* Receipt / Invoice Preview Area */}
-        <div className="receipt-print-area p-3 sm:p-6 bg-slate-100 dark:bg-slate-950/70 flex justify-center max-h-[75dvh] overflow-y-auto">
+        <div className="receipt-print-area p-3 sm:p-6 bg-slate-100 dark:bg-slate-950/70 flex items-start justify-center max-h-[75dvh] overflow-y-auto">
           
           {/* Printable Container */}
           <div
             id="printable-receipt"
             data-format={receiptFormat}
-            className={`bg-white text-black p-6 shadow-md transition-all font-mono text-xs font-bold ${
+            className={`receipt-paper bg-white text-black max-w-full shadow-md ${
               receiptFormat === '58mm'
-                ? 'w-[58mm] min-h-[140mm] text-[10px] p-3'
+                ? 'w-[58mm] p-3'
                 : receiptFormat === '80mm'
-                ? 'w-[80mm] min-h-[160mm] text-[11px] p-4'
-                : 'w-full max-w-xl text-xs p-8 rounded-lg'
+                ? 'w-[80mm] p-4'
+                : 'w-full max-w-xl p-4 sm:p-8 rounded-lg'
             }`}
             dir={isRtl ? 'rtl' : 'ltr'}
           >
             {/* Header */}
             <div className="text-center space-y-1 pb-3 border-b border-dashed border-slate-300">
               <img
-                src="/images/butcher-logo.svg"
+                ref={logo}
+                src="/images/butcher-brand-20261130.jpg"
                 alt={storeName}
-                className={`mx-auto object-contain ${receiptFormat === '58mm' ? 'size-10' : receiptFormat === '80mm' ? 'size-14' : 'size-20'}`}
+                width={1254}
+                height={1254}
+                className="receipt-logo mx-auto block h-auto max-w-full object-contain"
               />
-              <h2 className="text-base font-extrabold uppercase tracking-wide">
+              <h2 className="text-base font-extrabold">
                 {storeName}
               </h2>
               <p className="text-[10px] text-slate-600">{settings.store_address}</p>
@@ -134,11 +150,11 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, items, onClose
             <div className="py-2.5 border-b border-dashed border-slate-300 space-y-1 text-[11px]">
               <div className="flex justify-between">
                 <span>{t('invoiceNumber')}:</span>
-                <span className="font-bold">{sale.invoice_number}</span>
+                <bdi className="font-bold">{sale.invoice_number}</bdi>
               </div>
               <div className="flex justify-between">
                 <span>{t('invoiceDate')}:</span>
-                <span>{new Date(sale.created_at).toLocaleString()}</span>
+                <bdi>{new Date(sale.created_at).toLocaleString(language === 'ku' ? 'ckb-IQ' : language === 'ar' ? 'ar-IQ' : 'en-US')}</bdi>
               </div>
               <div className="flex justify-between">
                 <span>{t('cashierName')}:</span>
@@ -160,7 +176,8 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, items, onClose
 
             {/* Line Items Table */}
             <div className="py-2.5 border-b border-dashed border-slate-300">
-              <table className="w-full text-start">
+              <table className="receipt-items w-full table-fixed text-start">
+                <colgroup><col /><col className="w-[17%]" /><col className="w-[31%]" /></colgroup>
                 <thead>
                   <tr className="border-b border-slate-200 text-[10px] font-bold">
                     <th className="text-start pb-1">{t('products')}</th>
@@ -174,18 +191,18 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, items, onClose
                       <td className="py-1">
                         <div className="font-bold leading-tight">{getLocalizedName(item as any)}</div>
                         <div className="text-[9px] text-slate-500">
-                          {item.quantity} x {formatCurrency(item.unit_price)}
+                          <bdi>{item.quantity} × {formatCurrency(item.unit_price)}</bdi>
                         </div>
                         {item.net_weight !== undefined && item.net_weight !== null && (
                           <div className="text-[9px] text-rose-700">
-                            {t('netWeight')}: {Number(item.net_weight).toFixed(3)} {item.weight_unit || 'kg'}
-                            {item.price_per_kg !== undefined && item.price_per_kg !== null && ` · ${formatCurrency(Number(item.price_per_kg))}/kg`}
-                            {item.scale_source && ` · ${t(item.scale_source === 'label' ? 'scaleSourceLabel' : item.scale_source === 'web-serial' ? 'useWebSerial' : 'manualWeight')}`}
+                            <div>{t('netWeight')}: <bdi>{Number(item.net_weight).toFixed(3)} {item.weight_unit || 'kg'}</bdi></div>
+                            {item.price_per_kg !== undefined && item.price_per_kg !== null && <div><bdi>{formatCurrency(Number(item.price_per_kg))}/kg</bdi></div>}
+                            {item.scale_source && <div>{t(item.scale_source === 'label' ? 'scaleSourceLabel' : item.scale_source === 'web-serial' ? 'useWebSerial' : 'manualWeight')}</div>}
                           </div>
                         )}
                       </td>
-                      <td className="text-center py-1 align-top font-bold">{item.quantity}</td>
-                      <td className="text-end py-1 align-top font-bold">{formatCurrency(item.total)}</td>
+                      <td className="text-center py-1 align-top font-bold"><bdi>{item.quantity}</bdi></td>
+                      <td className="text-end py-1 align-top font-bold"><bdi>{formatCurrency(item.total)}</bdi></td>
                     </tr>
                   ))}
                 </tbody>
@@ -236,8 +253,8 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, items, onClose
 
             {/* Barcode / QR Simulation & Footer */}
             <div className="pt-4 text-center space-y-2 border-t border-dashed border-slate-300">
-              <div className="font-mono tracking-widest text-xs font-bold">
-                * {sale.invoice_number} *
+              <div className="text-xs font-bold">
+                <bdi>* {sale.invoice_number} *</bdi>
               </div>
               <p className="text-[10px] text-slate-600 leading-tight">
                 {settings.receipt_footer || t('receiptThankYou')}

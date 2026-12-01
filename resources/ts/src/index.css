@@ -28,10 +28,10 @@
   --color-rose-300: #f3a9b0;
   --color-rose-400: #e77a88;
   --color-rose-500: #d45164;
-  --color-rose-600: #b83248;
-  --color-rose-700: #8b1e2d;
+  --color-rose-600: #c32030;
+  --color-rose-700: #a31320;
   --color-rose-750: #751825;
-  --color-rose-800: #6f1624;
+  --color-rose-800: #80101a;
   --color-rose-900: #56111c;
   --color-rose-950: #360a10;
 
@@ -203,7 +203,7 @@
 }
 
 :root {
-  --color-primary: #8b1e2d;
+  --color-primary: #a31320;
   --color-primary-hover: #6f1624;
   --color-accent: #a51d33;
   --color-background: #fbf6f7;
@@ -217,7 +217,7 @@
   --color-success: #0f766e;
   --color-warning: #b45309;
   --color-danger: #b91c1c;
-  --color-info: #8b1e2d;
+  --color-info: #a31320;
 
   /* Aliases */
   --primary: var(--color-primary);
@@ -396,7 +396,34 @@
   background: #7a4651;
 }
 
-/* Print stylesheets for High-Definition Thermal & Standard printing */
+.receipt-paper {
+  font-family: 'Noto Sans Arabic', Tahoma, Arial, sans-serif;
+  font-size: 0.75rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.receipt-logo {
+  width: 42mm;
+}
+
+.receipt-paper[data-format="58mm"] .receipt-logo {
+  width: 32mm;
+}
+
+.receipt-paper[data-format="a4"] .receipt-logo {
+  width: 48mm;
+}
+
+.receipt-paper .flex.justify-between {
+  gap: 0.5rem;
+}
+
+.receipt-items :is(td, th) {
+  padding-inline: 0.1rem;
+}
+
+/* The printer driver selects thermal roll width and page length. */
 @media print {
   @page {
     margin: 0;
@@ -405,12 +432,12 @@
 
   /* Thermal receipts use their real paper width instead of the browser's default page */
   @page receipt-80mm {
-    size: 80mm auto;
+    size: auto;
     margin: 0;
   }
 
   @page receipt-58mm {
-    size: 58mm auto;
+    size: auto;
     margin: 0;
   }
 
@@ -448,26 +475,52 @@
     backdrop-filter: none !important;
   }
 
+  body:has(#printable-receipt) :not(#printable-receipt):has(#printable-receipt) {
+    display: block !important;
+    position: static !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body:has(#printable-receipt) :has(> #printable-receipt, > :has(#printable-receipt)) > :not(#printable-receipt, :has(#printable-receipt)) {
+    display: none !important;
+  }
+
   #printable-receipt {
-    position: absolute;
-    inset-inline-start: 0;
-    top: 0;
-    width: 80mm;
-    margin: 0;
-    padding: 4mm;
+    box-sizing: border-box;
+    position: static;
+    margin: 0 auto;
+    padding: 2mm;
     background: #ffffff !important;
     color: #000000 !important;
     box-shadow: none !important;
     border: none !important;
   }
 
+  #printable-receipt :is(p, span, div, td, th) {
+    color: #000 !important;
+  }
+
+  #printable-receipt .receipt-logo {
+    filter: grayscale(1) contrast(1.15);
+  }
+
+  .receipt-items tr {
+    break-inside: avoid;
+  }
+
   #printable-receipt[data-format="80mm"] {
     page: receipt-80mm;
+    width: 64mm;
   }
 
   #printable-receipt[data-format="58mm"] {
     page: receipt-58mm;
-    width: 58mm;
+    width: 48mm;
   }
 
   #printable-receipt[data-format="a4"] {
@@ -526,10 +579,42 @@
   textarea {
     font-size: 16px !important;
   }
+
+  header.sticky {
+    height: calc(3.5rem + env(safe-area-inset-top));
+    padding-top: env(safe-area-inset-top);
+  }
+
+  :is(main, [role="dialog"]) :is(input, select, textarea) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  [role="dialog"] {
+    overscroll-behavior: contain;
+  }
+
+  table.mobile-cards td[data-card="actions"] :is(button, a) {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+
+  :is(main, [role="dialog"]) :where(button) {
+    min-height: 2.75rem;
+    max-width: 100%;
+  }
+
+  :is(main, [role="dialog"]) :where(button:has(> svg:only-child)) {
+    min-width: 2.75rem;
+  }
+
+  :is(main, [role="dialog"]) :where(button > svg) {
+    flex-shrink: 0;
+  }
 }
 
-/* Phones: data tables become cards. Column titles come from data-label (set by tableCards.ts). */
-@media screen and (max-width: 767px) {
+/* Narrow displays use table cards, with titles assigned by tableCards.ts. */
+@media screen and (max-width: 1023px) {
   table.mobile-cards {
     min-width: 0 !important;
     width: 100% !important;
@@ -606,6 +691,7 @@
 
   table.mobile-cards td[data-card="title"],
   table.mobile-cards td[data-card="actions"],
+  table.mobile-cards td[data-mobile-wide],
   table.mobile-cards td[colspan],
   table.mobile-cards td[data-label=""] {
     grid-column: 1 / -1;
@@ -639,6 +725,12 @@
     font-weight: 700;
     font-size: 0.8125rem;
     color: var(--color-text);
+  }
+}
+
+@media screen and (max-width: 359px) {
+  table.mobile-cards tr {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

@@ -16,7 +16,7 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-2 dark:border-slate-800 dark:bg-slate-900 sm:px-6">
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-        <img src="/images/butcher-logo.svg" alt={settings.store_name} className="size-9 shrink-0 rounded-lg object-contain sm:size-11" />
+        <img src="/images/butcher-brand-20261130.jpg" alt={settings.store_name} className="size-9 shrink-0 rounded-lg object-contain sm:size-11" />
         <div className="min-w-0">
           <p className="truncate text-sm font-bold text-slate-900 dark:text-white">{settings.store_name}</p>
           <p className="hidden text-[11px] text-slate-500 dark:text-slate-400 sm:block">{t('appTagline')}</p>
@@ -27,7 +27,7 @@ export function Navbar() {
         <button type="button" onClick={() => setIsFullScreen(!isFullScreen)} className={`${isFullScreen ? 'grid' : 'hidden sm:grid'} size-9 place-items-center rounded-md border border-slate-200 text-slate-700 dark:border-slate-700 dark:text-slate-200`} title={t(isFullScreen ? 'exitFullScreen' : 'fullScreen')} aria-label={t(isFullScreen ? 'exitFullScreen' : 'fullScreen')}><FullScreenIcon className="size-4" /></button>
         <div className="hidden md:block"><LanguageSelector /></div>
         {showExpiryBell && (
-          <div className="relative">
+          <div className="sm:relative">
             <button
               type="button"
               onClick={() => setNotificationsOpen(open => !open)}
@@ -44,7 +44,7 @@ export function Navbar() {
               )}
             </button>
             {notificationsOpen && (
-              <div id="expiry-notifications" className="absolute end-0 top-full z-50 mt-2 w-[min(22rem,calc(100vw-1rem))] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900">
+              <div id="expiry-notifications" className="absolute inset-x-2 top-full z-50 mt-2 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900 sm:start-auto sm:end-0 sm:w-80">
                 <div className="border-b border-slate-200 px-4 py-3 text-sm font-bold text-slate-900 dark:border-slate-700 dark:text-white">
                   {t('expiryNotifications')}
                 </div>

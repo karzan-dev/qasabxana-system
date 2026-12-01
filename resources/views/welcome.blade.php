@@ -2,15 +2,14 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
     <title>Qasabxana | Butcher Shop POS</title>
 
-    <link rel="icon" href="/images/butcher-icon.svg" type="image/svg+xml">
-    <link rel="icon" type="image/svg+xml" sizes="any" href="/images/butcher-icon.svg">
-    <link rel="apple-touch-icon" href="/images/butcher-icon.svg">
+    <link rel="icon" href="/images/butcher-brand-20261130.jpg" type="image/jpeg">
+    <link rel="apple-touch-icon" href="/images/butcher-brand-20261130.jpg">
     <link rel="manifest" href="/manifest.webmanifest">
-    <meta name="theme-color" content="#8b1e2d">
+    <meta name="theme-color" content="#a31320">
     <meta name="description" content="Modern butcher shop POS with smart scale weighing, KG sales, barcode, invoices and IQD reporting.">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">

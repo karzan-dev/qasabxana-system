@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class CashRegisterAccount extends Model
 {
+    public $incrementing = false;
+
     protected $fillable = ['balance'];
 
     protected function casts(): array

@@ -286,7 +286,7 @@ class ReportController extends Controller
                 'suppliers' => DB::table('suppliers')->count(),
                 'supplier_debt' => (float) DB::table('suppliers')->sum('debt'),
                 'users' => User::query()->where('status', 'ACTIVE')->count(),
-                'cash_balance' => (float) (CashRegisterAccount::query()->find(1)?->balance ?? 0),
+                'cash_balance' => (float) CashRegisterAccount::main()->balance,
                 'cash_in' => (float) CashRegisterTransaction::query()->whereBetween('created_at', [$start, $end])->where('direction', 'IN')->sum('amount'),
                 'cash_out' => (float) CashRegisterTransaction::query()->whereBetween('created_at', [$start, $end])->where('direction', 'OUT')->sum('amount'),
             ],

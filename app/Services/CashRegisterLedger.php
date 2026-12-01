@@ -34,7 +34,7 @@ class CashRegisterLedger
             }
         }
 
-        $account = CashRegisterAccount::query()->lockForUpdate()->findOrFail(1);
+        $account = CashRegisterAccount::main(true);
         if ($idempotencyKey !== null) {
             $existing = $this->idempotentTransaction($idempotencyKey, $type, $direction, $amountCents, $userId, $reason, $notes);
             if ($existing) {

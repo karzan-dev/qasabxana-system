@@ -513,9 +513,19 @@
     break-inside: avoid;
   }
 
+  /* Xprinter XP-Q805K: 80mm roll, 72mm (576-dot) printable width */
   #printable-receipt[data-format="80mm"] {
     page: receipt-80mm;
-    width: 64mm;
+    width: 72mm;
+    font-weight: 600;
+  }
+
+  #printable-receipt[data-format="80mm"] .receipt-logo {
+    width: 52mm;
+  }
+
+  #printable-receipt[data-format="80mm"] :is(.text-\[9px\], .text-\[10px\]) {
+    font-size: 11px;
   }
 
   #printable-receipt[data-format="58mm"] {

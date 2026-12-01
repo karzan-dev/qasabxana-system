@@ -22,6 +22,15 @@ class CashRegisterTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_missing_cash_account_is_recreated_instead_of_404(): void
+    {
+        \Illuminate\Support\Facades\DB::table('cash_register_accounts')->delete();
+        $this->actingAs($this->createUser('CASHIER'), 'sanctum');
+
+        $this->getJson('/api/cash-register')->assertOk()->assertJsonPath('data.balance', '0.00');
+        $this->assertDatabaseHas('cash_register_accounts', ['id' => 1]);
+    }
+
     public function test_cashier_can_open_manage_and_close_a_shift_with_audited_variance(): void
     {
         $cashier = $this->createUser('CASHIER');

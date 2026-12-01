@@ -371,7 +371,7 @@ class PosController extends Controller
 
     private function activeCashShift(int $userId): CashRegisterShift
     {
-        $account = CashRegisterAccount::query()->lockForUpdate()->findOrFail(1);
+        $account = CashRegisterAccount::main(true);
         $shift = CashRegisterShift::query()->whereNotNull('active_slot')->lockForUpdate()->first();
         if ($shift) {
             return $shift;

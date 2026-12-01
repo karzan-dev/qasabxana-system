@@ -77,7 +77,7 @@ class ExpenseController extends Controller
 
         $validated['user_id'] = (int) $request->user()->id;
         [$expense, $created] = DB::transaction(function () use ($validated, $cashLedger) {
-            CashRegisterAccount::query()->lockForUpdate()->findOrFail(1);
+            CashRegisterAccount::main(true);
             $existing = Expense::query()->where('idempotency_key', $validated['idempotency_key'])->first();
             if ($existing) {
                 if (

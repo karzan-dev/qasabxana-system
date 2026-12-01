@@ -18,7 +18,7 @@ class CashRegisterController extends Controller
 {
     public function dashboard()
     {
-        $account = CashRegisterAccount::query()->findOrFail(1);
+        $account = CashRegisterAccount::main();
         $totals = CashRegisterTransaction::query()
             ->selectRaw("COALESCE(SUM(CASE WHEN type = 'CASH_IN' THEN amount ELSE 0 END), 0) as cash_in")
             ->selectRaw("COALESCE(SUM(CASE WHEN type IN ('CASH_OUT', 'EXPENSE', 'SUPPLIER_PAYMENT') THEN amount ELSE 0 END), 0) as cash_out")
@@ -142,7 +142,7 @@ class CashRegisterController extends Controller
         $userId = (int) $request->user()->id;
 
         $shift = DB::transaction(function () use ($data, $ledger, $userId) {
-            $account = CashRegisterAccount::query()->lockForUpdate()->findOrFail(1);
+            $account = CashRegisterAccount::main(true);
             if (CashRegisterShift::query()->whereNotNull('active_slot')->lockForUpdate()->exists()) {
                 throw ValidationException::withMessages(['shift' => 'A cash-register shift is already open.']);
             }
@@ -193,7 +193,7 @@ class CashRegisterController extends Controller
         $user = $request->user();
 
         $shift = DB::transaction(function () use ($data, $ledger, $user) {
-            $account = CashRegisterAccount::query()->lockForUpdate()->findOrFail(1);
+            $account = CashRegisterAccount::main(true);
             $shift = CashRegisterShift::query()->whereNotNull('active_slot')->lockForUpdate()->first();
             if (! $shift) {
                 throw ValidationException::withMessages(['shift' => 'There is no open cash-register shift to close.']);

@@ -44,6 +44,8 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, items, onClose
   const saleId = sale?.id;
   const logo = useRef<HTMLImageElement>(null);
   const printedSale = useRef<number | undefined>(undefined);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
     if (!autoPrint || saleId === undefined || printedSale.current === saleId) return;
     let frame = 0;
@@ -52,7 +54,8 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, items, onClose
       if (cancelled) return;
       frame = requestAnimationFrame(() => {
         printedSale.current = saleId;
-        handlePrint();
+        handlePrint(); // blocks until the print dialog closes (or, with --kiosk-printing, until it is sent)
+        closeRef.current(); // auto-print mode: straight back to the till, no extra click
       });
     };
     void Promise.allSettled([logo.current?.decode(), document.fonts.ready]).then(print);

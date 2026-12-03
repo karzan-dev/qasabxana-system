@@ -18,8 +18,15 @@ const handlePrint = () => {
   let page = document.getElementById('receipt-page-size');
   if (receipt && (format === '80mm' || format === '58mm')) {
     page ??= document.head.appendChild(Object.assign(document.createElement('style'), { id: 'receipt-page-size' }));
-    // shortcut: measured on screen (wider, smaller text) + 20% for the print layout; measure the print layout if receipts still split.
-    const heightMm = Math.ceil(receipt.scrollHeight * 25.4 / 96 * 1.2) + 6;
+    // Measure in the print layout itself: apply the @media print rules on screen for one synchronous layout.
+    const printRules = [...document.styleSheets]
+      .flatMap(sheet => { try { return [...sheet.cssRules]; } catch { return []; } })
+      .filter((rule): rule is CSSMediaRule => rule instanceof CSSMediaRule && rule.media.mediaText.includes('print'))
+      .flatMap(rule => [...rule.cssRules].filter(inner => !(inner instanceof CSSPageRule)).map(inner => inner.cssText));
+    const measure = document.head.appendChild(Object.assign(document.createElement('style'), { textContent: printRules.join('\n') }));
+    const heightPx = receipt.getBoundingClientRect().height;
+    measure.remove();
+    const heightMm = Math.ceil(heightPx * 25.4 / 96) + 2;
     page.textContent = `@media print { @page { size: ${format === '80mm' ? 80 : 58}mm ${heightMm}mm; margin: 0; } }`;
   } else {
     page?.remove();

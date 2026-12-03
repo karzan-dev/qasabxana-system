@@ -36,7 +36,7 @@ export function LoginView() {
 
       <section className="relative w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-xl dark:border-slate-800 dark:bg-slate-900 sm:p-9">
         <div className="mb-8 flex items-center gap-3">
-          <img src="/images/butcher-brand-20261130.jpg" alt={settings.store_name} className="size-16 shrink-0 rounded-lg object-contain" />
+          <img src="/images/special-butcher.jpg" alt={settings.store_name} className="size-16 shrink-0 rounded-lg object-contain" />
           <div>
             <h1 className="text-lg font-bold text-slate-950 dark:text-white">{settings.store_name}</h1>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{t('appTagline')}</p>

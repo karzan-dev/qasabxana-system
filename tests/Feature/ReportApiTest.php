@@ -65,6 +65,13 @@ class ReportApiTest extends TestCase
         $this->getJson('/api/sales/search?query='.urlencode($product->barcode).'&start_date='.$today.'&end_date='.$today)
             ->assertOk()
             ->assertJsonCount(1, 'data');
+
+        \App\Models\SaleItem::where('sale_id', $saleId)->update(['scale_barcodes' => json_encode(['2100010012345'])]);
+        $this->getJson('/api/sales/search?query=2100010012345')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $saleId);
+        $this->getJson('/api/sales/search?query=2100010099999')->assertOk()->assertJsonCount(0, 'data');
         $this->getJson('/api/sales/search?start_date='.$today.'&end_date='.$today)
             ->assertOk()
             ->assertJsonCount(1, 'data');

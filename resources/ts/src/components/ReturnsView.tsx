@@ -6,10 +6,15 @@ import type { Product, Sale, SaleItem } from '../types';
 import { NumericInput } from './NumericInput';
 import { BarcodeScannerButton } from './BarcodeScannerButton';
 
-type SaleWithItems = Sale & { customer?: { name: string } | null; items: Array<SaleItem & { product?: Product; returned_quantity: number }> };
+type SaleWithItems = Sale & { customer?: { name: string } | null; items: Array<SaleItem & { product?: Product; returned_quantity: number; scale_barcodes?: string[] | null }> };
 type ReturnRecord = { id: number; invoice_number: string; total_refund: number; created_at: string; reason?: string };
 type ReturnDraft = { version: 1; saleId: number; saleInvoiceNumber: string; quantities: Record<string, string>; reason: string };
 type TimePeriod = 'morning' | 'noon' | 'evening' | 'maghrib' | 'night' | 'midnight';
+
+const todayIso = () => {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+};
 
 const RETURN_DRAFT_KEY = 'returns-view-draft-v1';
 const TIME_PERIODS: TimePeriod[] = ['morning', 'noon', 'evening', 'maghrib', 'night', 'midnight'];
@@ -33,8 +38,8 @@ function isReturnDraft(value: unknown): value is ReturnDraft {
 export function ReturnsView() {
   const { t, formatCurrency, getLocalizedName, showToast, triggerRefresh } = useApp();
   const [invoice, setInvoice] = useState('');
-  const [fromDate, setFromDate] = useState('');
-  const [toDate, setToDate] = useState('');
+  const [fromDate, setFromDate] = useState(todayIso);
+  const [toDate, setToDate] = useState(todayIso);
   const [timePeriod, setTimePeriod] = useState<TimePeriod | ''>('');
   const [sale, setSale] = useState<SaleWithItems | null>(null);
   const [matchingSales, setMatchingSales] = useState<SaleWithItems[]>([]);
@@ -142,11 +147,16 @@ export function ReturnsView() {
   };
   useEffect(() => { void loadReturns(); }, []);
 
-  const selectSale = (selectedSale: SaleWithItems) => {
+  const selectSale = (selectedSale: SaleWithItems, code = invoice.trim()) => {
     idempotencyKey.current = null;
     setSale(selectedSale);
     setMatchingSales([]);
-    setQuantities(Object.fromEntries(selectedSale.items.map(item => [item.product_id, ''])));
+    // A scanned product or scale-label barcode pre-fills that item's full returnable quantity.
+    // shortcut: a line with several scale labels is filled whole, edit the quantity to return one label.
+    setQuantities(Object.fromEntries(selectedSale.items.map(item => {
+      const scanned = code !== '' && (item.product?.barcode === code || Boolean(item.scale_barcodes?.includes(code)));
+      return [item.product_id, scanned ? String(Math.max(0, item.quantity - (item.returned_quantity ?? 0))) : ''];
+    })));
   };
 
   useEffect(() => {
@@ -178,7 +188,7 @@ export function ReturnsView() {
           if (!active) return;
           setMatchingSales(result.data);
           const [onlyMatch] = result.data;
-          if (result.data.length === 1 && onlyMatch) selectSale(onlyMatch);
+          if (result.data.length === 1 && onlyMatch) selectSale(onlyMatch, query);
         })
         .catch(error => {
           if (active) showToast(error instanceof Error ? error.message : t('error'), 'error');

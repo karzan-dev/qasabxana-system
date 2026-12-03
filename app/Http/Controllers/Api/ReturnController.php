@@ -63,6 +63,8 @@ class ReturnController extends Controller
             ->when($term !== '', function ($salesQuery) use ($term) {
                 $salesQuery->where(function ($query) use ($term) {
                     $query->where('invoice_number', 'like', "%{$term}%")
+                        // Weighed items carry the scale label barcode, not the product barcode.
+                        ->orWhereHas('items', fn ($itemQuery) => $itemQuery->where('scale_barcodes', 'like', '%"'.$term.'"%'))
                         ->orWhereHas('items.product', function ($productQuery) use ($term) {
                             $productQuery->where('barcode', 'like', "%{$term}%")
                                 ->orWhere('name_ku', 'like', "%{$term}%");

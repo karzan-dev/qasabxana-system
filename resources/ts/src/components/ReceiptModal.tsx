@@ -11,28 +11,9 @@ interface ReceiptModalProps {
   autoPrint?: boolean;
 }
 
-// Thermal rolls (XP-Q805K: 80mm paper) get a page exactly as long as the receipt, so no blank paper feeds out.
-const handlePrint = () => {
-  const receipt = document.getElementById('printable-receipt');
-  const format = receipt?.dataset.format;
-  let page = document.getElementById('receipt-page-size');
-  if (receipt && (format === '80mm' || format === '58mm')) {
-    page ??= document.head.appendChild(Object.assign(document.createElement('style'), { id: 'receipt-page-size' }));
-    // Measure in the print layout itself: apply the @media print rules on screen for one synchronous layout.
-    const printRules = [...document.styleSheets]
-      .flatMap(sheet => { try { return [...sheet.cssRules]; } catch { return []; } })
-      .filter((rule): rule is CSSMediaRule => rule instanceof CSSMediaRule && rule.media.mediaText.includes('print'))
-      .flatMap(rule => [...rule.cssRules].filter(inner => !(inner instanceof CSSPageRule)).map(inner => inner.cssText));
-    const measure = document.head.appendChild(Object.assign(document.createElement('style'), { textContent: printRules.join('\n') }));
-    const heightPx = receipt.getBoundingClientRect().height;
-    measure.remove();
-    const heightMm = Math.ceil(heightPx * 25.4 / 96) + 2;
-    page.textContent = `@media print { @page { size: ${format === '80mm' ? 80 : 58}mm ${heightMm}mm; margin: 0; } }`;
-  } else {
-    page?.remove();
-  }
-  window.print();
-};
+// No CSS page size: with --kiosk-printing Edge scales a mismatched page onto the driver's paper and centres it,
+// leaving blank paper above and below. The roll printer's own paper setting decides the length instead.
+const handlePrint = () => window.print();
 
 export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, items, onClose, autoPrint }) => {
   const { t, formatCurrency, getLocalizedName, settings, isRtl, language } = useApp();

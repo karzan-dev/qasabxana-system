@@ -527,7 +527,24 @@
   }
 
   #printable-receipt[data-format="80mm"] .receipt-logo {
-    width: 52mm;
+    width: 34mm;
+  }
+
+  /* Thermal rolls: same content, tighter spacing so the paper stays short */
+  #printable-receipt:not([data-format="a4"]) {
+    line-height: 1.25;
+  }
+
+  #printable-receipt:not([data-format="a4"]) :is(.py-2\.5, .py-1) {
+    padding-block: 1mm;
+  }
+
+  #printable-receipt:not([data-format="a4"]) :is(.pb-3, .pt-2, .pt-4) {
+    padding-block: 1.5mm 1mm;
+  }
+
+  #printable-receipt:not([data-format="a4"]) :is(.space-y-1, .space-y-2) > * {
+    margin-block: 0;
   }
 
   #printable-receipt[data-format="80mm"] :is(.text-\[9px\], .text-\[10px\]) {

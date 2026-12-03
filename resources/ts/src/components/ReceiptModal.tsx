@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useApp } from '../context/AppContext';
 import { Printer, X, FileText, CheckCircle2 } from 'lucide-react';
 import type { Sale, SaleItem } from '../types';
@@ -10,7 +11,21 @@ interface ReceiptModalProps {
   autoPrint?: boolean;
 }
 
-const handlePrint = () => window.print();
+// Thermal rolls (XP-Q805K: 80mm paper) get a page exactly as long as the receipt, so no blank paper feeds out.
+const handlePrint = () => {
+  const receipt = document.getElementById('printable-receipt');
+  const format = receipt?.dataset.format;
+  let page = document.getElementById('receipt-page-size');
+  if (receipt && (format === '80mm' || format === '58mm')) {
+    page ??= document.head.appendChild(Object.assign(document.createElement('style'), { id: 'receipt-page-size' }));
+    // shortcut: measured on screen (wider, smaller text) + 20% for the print layout; measure the print layout if receipts still split.
+    const heightMm = Math.ceil(receipt.scrollHeight * 25.4 / 96 * 1.2) + 6;
+    page.textContent = `@media print { @page { size: ${format === '80mm' ? 80 : 58}mm ${heightMm}mm; margin: 0; } }`;
+  } else {
+    page?.remove();
+  }
+  window.print();
+};
 
 export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, items, onClose, autoPrint }) => {
   const { t, formatCurrency, getLocalizedName, settings, isRtl, language } = useApp();
@@ -52,7 +67,8 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, items, onClose
     ? (settings.store_name_ar || settings.store_name)
     : settings.store_name;
 
-  return (
+  // Portal to <body> so print CSS can drop the whole app and print only this receipt.
+  return createPortal(
     <div className="receipt-print-modal fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center-safe justify-center p-4">
       <div className="receipt-print-sheet bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in-95">
         
@@ -267,5 +283,5 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, items, onClose
 
       </div>
     </div>
-  );
+  , document.body);
 };

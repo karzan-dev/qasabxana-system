@@ -475,6 +475,12 @@
     backdrop-filter: none !important;
   }
 
+  /* The receipt modal is portalled to <body>: drop the app entirely so hidden content takes no paper */
+  body:has(> .receipt-print-modal) > :not(.receipt-print-modal),
+  .receipt-print-modal .no-print {
+    display: none !important;
+  }
+
   body:has(#printable-receipt) :not(#printable-receipt):has(#printable-receipt) {
     display: block !important;
     position: static !important;

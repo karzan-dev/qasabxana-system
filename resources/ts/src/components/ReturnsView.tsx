@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { RotateCcw, Search } from 'lucide-react';
+import { Loader2, RotateCcw, ScanBarcode, Search, X } from 'lucide-react';
 import { apiRequest, jsonBody } from '../api';
 import { useApp } from '../context/AppContext';
 import type { Product, Sale, SaleItem } from '../types';
@@ -247,12 +247,21 @@ export function ReturnsView() {
             {TIME_PERIODS.map(period => <button key={period} type="button" disabled={!fromDate || !toDate} onClick={() => setTimePeriod(period)} className={`rounded-md border px-3 py-1.5 text-xs font-semibold disabled:opacity-40 ${timePeriod === period ? 'border-rose-700 bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300' : 'border-slate-300 text-slate-600 dark:border-slate-700 dark:text-slate-300'}`}>{t(`time_${period}`)}</button>)}
           </div>
         </div>
-        <div className="relative flex gap-2">
-          <Search className="size-4 shrink-0 self-center text-slate-400" />
-          <label className="sr-only" htmlFor="return-invoice">{t('invoiceNumber')} / {t('barcode')} / {t('products')}</label>
-          <input ref={invoiceInputRef} id="return-invoice" value={invoice} onChange={event => { setInvoice(event.target.value); setSale(null); setQuantities({}); setMatchingSales([]); }} placeholder={`${t('invoiceNumber')} / ${t('barcode')} / ${t('products')}`} className="min-w-0 flex-1 bg-transparent text-sm outline-none dark:text-white" />
-          {loading && <span className="self-center text-xs text-slate-500">{t('loading')}</span>}
-          <BarcodeScannerButton className="grid size-9 shrink-0 place-items-center rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800" onDetected={barcode => { setInvoice(barcode); setSale(null); setQuantities({}); setMatchingSales([]); }} />
+        <div className="rounded-xl border border-rose-100 bg-rose-50/60 p-3 dark:border-rose-950 dark:bg-rose-950/20">
+          <label htmlFor="return-invoice" className="mb-2 flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
+            <ScanBarcode className="size-5 text-rose-700 dark:text-rose-400" aria-hidden="true" />
+            {t('barcode')} / {t('invoiceNumber')}
+          </label>
+          <div className="flex items-stretch gap-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border-2 border-slate-200 bg-white px-3 shadow-sm transition focus-within:border-rose-600 focus-within:ring-4 focus-within:ring-rose-600/15 dark:border-slate-700 dark:bg-slate-950">
+              {loading
+                ? <Loader2 className="size-5 shrink-0 animate-spin text-rose-600" aria-label={t('loading')} />
+                : <Search className="size-5 shrink-0 text-slate-400" aria-hidden="true" />}
+              <input ref={invoiceInputRef} id="return-invoice" value={invoice} autoComplete="off" enterKeyHint="search" style={{ boxShadow: 'none' }} onChange={event => { setInvoice(event.target.value); setSale(null); setQuantities({}); setMatchingSales([]); }} placeholder={`${t('invoiceNumber')} / ${t('barcode')} / ${t('products')}`} className="h-12 min-w-0 flex-1 bg-transparent text-base font-semibold tracking-wide text-slate-900 outline-none placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 dark:text-white" />
+              {invoice && <button type="button" onClick={() => { setInvoice(''); setSale(null); setQuantities({}); setMatchingSales([]); invoiceInputRef.current?.focus(); }} aria-label={t('cancel')} title={t('cancel')} className="grid size-8 shrink-0 place-items-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"><X className="size-4" /></button>}
+            </div>
+            <BarcodeScannerButton className="grid size-12 shrink-0 place-items-center rounded-lg bg-rose-700 text-white shadow-sm transition hover:bg-rose-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-rose-600/30" onDetected={barcode => { setInvoice(barcode); setSale(null); setQuantities({}); setMatchingSales([]); }} />
+          </div>
         </div>
       </div>
 

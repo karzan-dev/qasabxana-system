@@ -180,8 +180,11 @@ class PosController extends Controller
 
             // 2. Generate unique daily invoice number: INV-YYYYMMDD-XXXX
             $datePrefix = 'INV-'.now()->format('Ymd').'-';
-            $todayCount = Sale::where('invoice_number', 'like', "{$datePrefix}%")->count() + 1;
-            $invoiceNumber = $datePrefix.str_pad($todayCount, 3, '0', STR_PAD_LEFT);
+            // Highest number + 1, not count + 1: a deleted sale must not make the next number collide.
+            $lastInvoice = Sale::where('invoice_number', 'like', "{$datePrefix}%")
+                ->orderByRaw('LENGTH(invoice_number) DESC')->orderByDesc('invoice_number')->value('invoice_number');
+            $next = $lastInvoice ? (int) substr($lastInvoice, strlen($datePrefix)) + 1 : 1;
+            $invoiceNumber = $datePrefix.str_pad((string) $next, 3, '0', STR_PAD_LEFT);
 
             // 3. Insert Sale
             $sale = Sale::create([

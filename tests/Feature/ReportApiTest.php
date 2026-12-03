@@ -50,6 +50,24 @@ class ReportApiTest extends TestCase
         $this->get('/api/reports/export?report=sales')->assertForbidden();
     }
 
+    public function test_invoice_numbers_continue_after_a_deleted_sale(): void
+    {
+        $this->actingAs($this->createUser('MANAGER'), 'sanctum');
+        $product = $this->createProduct();
+        $sell = fn () => $this->postJson('/api/pos/complete-sale', [
+            'items' => [['product_id' => $product->id, 'quantity' => 1, 'unit_price' => 10]],
+            'payment_method' => 'CARD',
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertOk()->json('data.sale');
+
+        $first = $sell();
+        $sell();
+        \App\Models\SaleItem::where('sale_id', $first['id'])->delete();
+        \App\Models\Sale::whereKey($first['id'])->delete();
+
+        $this->assertStringEndsWith('-003', $sell()['invoice_number']);
+    }
+
     public function test_return_sale_search_can_filter_by_complete_date_range_and_barcode(): void
     {
         $manager = $this->createUser('MANAGER');

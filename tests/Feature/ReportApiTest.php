@@ -50,6 +50,22 @@ class ReportApiTest extends TestCase
         $this->get('/api/reports/export?report=sales')->assertForbidden();
     }
 
+    public function test_adding_a_deleted_products_barcode_brings_the_product_back(): void
+    {
+        $this->actingAs($this->createUser('ADMIN'), 'sanctum');
+        $product = $this->createProduct();
+        $payload = fn (string $name) => [
+            'barcode' => $product->barcode, 'name_ku' => $name, 'category_id' => $product->category_id,
+            'unit_id' => $product->unit_id, 'purchase_price' => 1, 'selling_price' => 2,
+        ];
+
+        $this->postJson('/api/products', $payload('Duplicate'))->assertUnprocessable()->assertJsonValidationErrors('barcode');
+        $this->deleteJson("/api/products/{$product->id}")->assertOk();
+        $this->postJson('/api/products', $payload('Back again'))->assertCreated()->assertJsonPath('data.id', $product->id);
+
+        $this->assertSame(['ACTIVE', 'Back again'], [$product->fresh()->status, $product->fresh()->name_ku]);
+    }
+
     public function test_invoice_numbers_continue_after_a_deleted_sale(): void
     {
         $this->actingAs($this->createUser('MANAGER'), 'sanctum');

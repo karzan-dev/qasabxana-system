@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
@@ -64,8 +65,10 @@ class ProductController extends Controller
 
     public function store(Request $request)
     {
+        // A deleted (archived) product still owns its barcode; adding it again brings that product back.
+        $archived = Product::where('barcode', (string) $request->input('barcode'))->where('status', 'INACTIVE')->first();
         $validated = $request->validate([
-            'barcode' => 'required|string|unique:products,barcode',
+            'barcode' => ['required', 'string', Rule::unique('products', 'barcode')->ignore($archived?->id)],
             'name_ku' => 'required|string',
             'category_id' => 'required|exists:categories,id',
             'unit_id' => 'required|exists:units,id',
@@ -90,11 +93,16 @@ class ProductController extends Controller
 
         $image = null;
         try {
-            $product = DB::transaction(function () use ($validated, $request, &$image) {
+            $product = DB::transaction(function () use ($validated, $request, &$image, $archived) {
                 $this->validatePlu($validated['scale_product_code'] ?? null);
                 if ($request->hasFile('image')) {
                     $image = $request->file('image')->store('products', 'public');
                     $validated['image'] = $image;
+                }
+                if ($archived) {
+                    $archived->update($validated + ['status' => 'ACTIVE']);
+
+                    return $archived;
                 }
                 $validated['sku'] = 'SKU-TEMP-'.Str::uuid();
                 $product = Product::create($validated);

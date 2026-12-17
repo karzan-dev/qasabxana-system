@@ -133,7 +133,7 @@ const SETTINGS_DEFAULTS: AppSettings = {
 
 const TRANSLATIONS: Record<Language, Record<string, string>> = {
   ku: {
-    'top-products': 'پڕفرۆشترین کاڵا', sinceStart: 'لە سەرەتاوە',
+    'top-products': 'پڕفرۆشترین کاڵا', sinceStart: 'لە سەرەتاوە', lastSold: 'دوایین فرۆشتن', salesShare: 'پشک لە کۆی فرۆشتن',
     'damaged-products': 'خەساربوو',
     dashboard: 'داشبۆرد', pos: 'خاڵی فرۆشتن', products: 'کاڵاکان', categories: 'پۆلەکان', units: 'یەکەکان',
     cashier: 'کاشێر',
@@ -247,7 +247,7 @@ const TRANSLATIONS: Record<Language, Record<string, string>> = {
     reportStatus_CREDIT: 'قەرز', reportStatus_BANK: 'بانک', reportStatus_IN: 'هاتوو',
   },
   en: {
-    'top-products': 'Top-selling products', sinceStart: 'Since the start',
+    'top-products': 'Top-selling products', sinceStart: 'Since the start', lastSold: 'Last sold', salesShare: 'Share of sales',
     'damaged-products': 'Damaged products',
     dashboard: 'Dashboard', pos: 'Point of sale', products: 'Products', categories: 'Categories', units: 'Units',
     cashier: 'Cashier',
@@ -358,7 +358,7 @@ const TRANSLATIONS: Record<Language, Record<string, string>> = {
     reportStatus_BANK: 'Bank', reportStatus_IN: 'In',
   },
   ar: {
-    'top-products': 'الأكثر مبيعاً', sinceStart: 'منذ البداية',
+    'top-products': 'الأكثر مبيعاً', sinceStart: 'منذ البداية', lastSold: 'آخر بيع', salesShare: 'الحصة من المبيعات',
     'damaged-products': 'المنتجات التالفة',
     dashboard: 'لوحة المعلومات', pos: 'نقطة البيع', products: 'المنتجات', categories: 'الفئات', units: 'الوحدات',
     cashier: 'الكاشير',

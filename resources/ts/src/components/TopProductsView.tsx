@@ -1,9 +1,15 @@
-import { useEffect, useState } from 'react';
-import { AlertTriangle, LoaderCircle, Trophy } from 'lucide-react';
+import { Fragment, useEffect, useState } from 'react';
+import { AlertTriangle, ChevronDown, LoaderCircle, Search, Trophy } from 'lucide-react';
 import { apiRequest } from '../api';
 import { useApp } from '../context/AppContext';
 
-type TopProduct = { id: number; name_ku: string; unit: string | null; sold_quantity: number | string; sales_revenue: number | string };
+type Amount = number | string;
+type TopProduct = {
+  id: number; barcode: string; name_ku: string; category: string | null; unit: string | null;
+  quantity: Amount; purchase_price: Amount; selling_price: Amount;
+  sold_quantity: Amount; sales_revenue: Amount; gross_profit: Amount;
+};
+type Page<T> = { rows: { data: T[]; last_page: number; total: number } };
 
 // "Since the start" is a fixed wide range, so a wrong clock on the shop PC cannot cut off recent sales.
 // It must end before 2038: MySQL TIMESTAMP matches nothing beyond that.
@@ -13,24 +19,83 @@ const PERIODS = [
   { label: 'sinceStart', query: 'range=custom&start_date=2020-01-01&end_date=2037-12-31' },
 ] as const;
 
+/** Every product sold in the period, most sold first. */
+async function loadSoldProducts(periodQuery: string): Promise<TopProduct[]> {
+  const sold: TopProduct[] = [];
+  for (let page = 1; ; page++) {
+    const { rows } = (await apiRequest<Page<TopProduct>>(`/api/reports?report=products&${periodQuery}&sort_by=sold_quantity&sort_direction=desc&per_page=100&page=${page}`)).data;
+    const withSales = rows.data.filter(product => Number(product.sold_quantity) > 0);
+    sold.push(...withSales);
+    if (withSales.length < rows.data.length || page >= rows.last_page) return sold;
+  }
+}
+
+function ProductDetails({ product, periodQuery, totalRevenue }: { product: TopProduct; periodQuery: string; totalRevenue: number }) {
+  const { t, formatCurrency } = useApp();
+  const [sales, setSales] = useState<{ count: string; last: string }>({ count: '…', last: '…' });
+
+  useEffect(() => {
+    let cancelled = false;
+    apiRequest<Page<{ created_at: string }>>(`/api/reports?report=sales&${periodQuery}&product_id=${product.id}&per_page=1`)
+      .then(({ data: { rows } }) => {
+        const last = rows.data[0];
+        if (!cancelled) setSales({ count: String(rows.total), last: last ? new Date(last.created_at).toLocaleString() : '—' });
+      })
+      .catch(() => { if (!cancelled) setSales({ count: '—', last: '—' }); });
+    return () => { cancelled = true; };
+  }, [product.id, periodQuery]);
+
+  const revenue = Number(product.sales_revenue);
+  const percent = (part: number, whole: number) => `${whole > 0 ? ((part / whole) * 100).toFixed(1) : '0'}%`;
+  const details: [string, string][] = [
+    ['invoiceCount', sales.count],
+    ['lastSold', sales.last],
+    ['grossProfit', formatCurrency(product.gross_profit)],
+    ['profitMargin', percent(Number(product.gross_profit), revenue)],
+    ['salesShare', percent(revenue, totalRevenue)],
+    ['currentStock', `${Number(product.quantity).toLocaleString('en-US')} ${product.unit ?? ''}`],
+    ['sellingPrice', formatCurrency(product.selling_price)],
+    ['purchasePrice', formatCurrency(product.purchase_price)],
+    ['category', product.category ?? '—'],
+    ['barcode', product.barcode],
+  ];
+
+  return (
+    <dl className="grid w-full grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      {details.map(([label, value]) => (
+        <div key={label}>
+          <dt className="text-[11px] text-slate-500 dark:text-slate-400">{t(label)}</dt>
+          <dd className="mt-0.5 break-words text-xs font-bold text-slate-900 dark:text-white"><bdi>{value}</bdi></dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export function TopProductsView() {
   const { t, formatCurrency, getLocalizedName, refreshTrigger } = useApp();
   const [period, setPeriod] = useState<typeof PERIODS[number]>(PERIODS[0]);
   const [products, setProducts] = useState<TopProduct[] | null>(null);
   const [error, setError] = useState('');
+  const [search, setSearch] = useState('');
+  const [openId, setOpenId] = useState<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     setProducts(null);
     setError('');
-    // shortcut: one page of 100 products, add paging if more than 100 different products sell in a period.
-    apiRequest<{ rows: { data: TopProduct[] } }>(`/api/reports?report=products&${period.query}&sort_by=sold_quantity&sort_direction=desc&per_page=100`)
-      .then(response => { if (!cancelled) setProducts(response.data.rows.data.filter(product => Number(product.sold_quantity) > 0)); })
+    loadSoldProducts(period.query)
+      .then(sold => { if (!cancelled) setProducts(sold); })
       .catch(cause => { if (!cancelled) setError(cause instanceof Error ? cause.message : t('error')); });
     return () => { cancelled = true; };
   }, [period, refreshTrigger, t]);
 
   const highest = Number(products?.[0]?.sold_quantity ?? 0);
+  const totalRevenue = (products ?? []).reduce((sum, product) => sum + Number(product.sales_revenue), 0);
+  const term = search.trim().toLowerCase();
+  // Rank first, then search, so a found product keeps its real place in the list.
+  const visible = (products ?? []).map((product, index) => ({ product, rank: index + 1 }))
+    .filter(({ product }) => product.name_ku.toLowerCase().includes(term) || product.barcode.includes(term));
 
   return (
     <section className="space-y-4">
@@ -47,32 +112,45 @@ export function TopProductsView() {
         </div>
       </header>
 
+      <div className="flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 focus-within:border-rose-600 dark:border-slate-700 dark:bg-slate-950">
+        <Search className="size-4 shrink-0 text-slate-400" aria-hidden="true" />
+        <input type="search" value={search} onChange={event => setSearch(event.target.value)} aria-label={t('search')} placeholder={`${t('search')}: ${t('product')} / ${t('barcode')}`} style={{ boxShadow: 'none' }} className="h-11 min-w-0 flex-1 bg-transparent text-sm outline-none dark:text-white" />
+        {products && <span className="shrink-0 text-xs text-slate-500">{visible.length} {t('product')}</span>}
+      </div>
+
       {error && <div role="alert" className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200"><AlertTriangle className="size-4 shrink-0" /> {error}</div>}
       {!products && !error && <div className="flex items-center justify-center gap-2 p-10 text-sm text-slate-500"><LoaderCircle className="size-4 animate-spin" /> {t('loading')}</div>}
-      {products?.length === 0 && <p className="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">{t('reportNoData')}</p>}
-      {products && products.length > 0 && (
+      {products && visible.length === 0 && <p className="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">{t('reportNoData')}</p>}
+      {visible.length > 0 && (
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           <table className="w-full text-xs sm:text-sm">
             <thead><tr className="border-b border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300">
-              <th className="w-10 p-3 text-start">#</th>
               <th className="p-3 text-start">{t('product')}</th>
               <th className="p-3 text-end">{t('quantitySold')}</th>
               <th className="p-3 text-end">{t('sales')}</th>
             </tr></thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {products.map((product, index) => (
-                <tr key={product.id}>
-                  <td className="p-3 font-bold text-slate-400">{index + 1}</td>
-                  <td className="p-3 font-semibold text-slate-900 dark:text-white">
-                    {getLocalizedName(product)}
-                    <div className="mt-1.5 h-1.5 rounded-full bg-slate-100 dark:bg-slate-800" aria-hidden="true">
-                      <div className="h-full rounded-full bg-rose-700" style={{ width: `${(Number(product.sold_quantity) / highest) * 100}%` }} />
-                    </div>
-                  </td>
-                  <td className="whitespace-nowrap p-3 text-end font-bold text-rose-700 dark:text-rose-400"><bdi>{Number(product.sold_quantity).toLocaleString('en-US')}</bdi> {product.unit}</td>
-                  <td className="whitespace-nowrap p-3 text-end text-slate-700 dark:text-slate-300">{formatCurrency(product.sales_revenue)}</td>
-                </tr>
-              ))}
+              {visible.map(({ product, rank }) => {
+                const open = openId === product.id;
+                return (
+                  <Fragment key={product.id}>
+                    <tr>
+                      <td className="p-3 font-semibold text-slate-900 dark:text-white">
+                        <button type="button" aria-expanded={open} onClick={() => setOpenId(open ? null : product.id)} className="flex w-full items-center justify-between gap-2 text-start hover:text-rose-700 dark:hover:text-rose-400">
+                          <span><span className="me-2 font-bold text-slate-400">{rank}</span>{getLocalizedName(product)}</span>
+                          <ChevronDown className={`size-4 shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+                        </button>
+                        <div className="mt-1.5 h-1.5 rounded-full bg-slate-100 dark:bg-slate-800" aria-hidden="true">
+                          <div className="h-full rounded-full bg-rose-700" style={{ width: `${(Number(product.sold_quantity) / highest) * 100}%` }} />
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap p-3 text-end font-bold text-rose-700 dark:text-rose-400"><bdi>{Number(product.sold_quantity).toLocaleString('en-US')}</bdi> {product.unit}</td>
+                      <td className="whitespace-nowrap p-3 text-end text-slate-700 dark:text-slate-300">{formatCurrency(product.sales_revenue)}</td>
+                    </tr>
+                    {open && <tr className="bg-slate-50 dark:bg-slate-950"><td colSpan={3} className="p-4"><ProductDetails product={product} periodQuery={period.query} totalRevenue={totalRevenue} /></td></tr>}
+                  </Fragment>
+                );
+              })}
             </tbody>
           </table>
         </div>

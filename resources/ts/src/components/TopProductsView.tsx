@@ -11,13 +11,12 @@ type TopProduct = {
 };
 type Page<T> = { rows: { data: T[]; last_page: number; total: number } };
 
-// "Since the start" is a fixed wide range, so a wrong clock on the shop PC cannot cut off recent sales.
-// It must end before 2038: MySQL TIMESTAMP matches nothing beyond that.
-const PERIODS = [
-  { label: 'thisWeek', query: 'range=week' },
-  { label: 'thisMonth', query: 'range=month' },
-  { label: 'sinceStart', query: 'range=custom&start_date=2020-01-01&end_date=2037-12-31' },
-] as const;
+/** Monday of the week that holds this YYYY-MM-DD date. */
+function weekStart(date: string): string {
+  const day = new Date(`${date}T00:00:00Z`);
+  day.setUTCDate(day.getUTCDate() - (day.getUTCDay() + 6) % 7);
+  return day.toISOString().slice(0, 10);
+}
 
 /** Every product sold in the period, most sold first. */
 async function loadSoldProducts(periodQuery: string): Promise<TopProduct[]> {
@@ -74,21 +73,22 @@ function ProductDetails({ product, periodQuery, totalRevenue }: { product: TopPr
 
 export function TopProductsView() {
   const { t, formatCurrency, getLocalizedName, refreshTrigger } = useApp();
-  const [period, setPeriod] = useState<typeof PERIODS[number]>(PERIODS[0]);
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState<string | null>(null); // null: not picked, follows today
+  // null: not picked, follows today. Empty: no limit on that side.
+  const [from, setFrom] = useState<string | null>(null);
+  const [to, setTo] = useState<string | null>(null);
   const [products, setProducts] = useState<TopProduct[] | null>(null);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [openId, setOpenId] = useState<number | null>(null);
 
-  // A picked date overrides the period buttons; one side left empty means "no limit" on that side.
   // Iraq time, not the PC's: the shop PC has had a wrong time zone.
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Baghdad' });
+  const fromDate = from ?? today;
   const toDate = to ?? today;
-  const custom = from !== '' || to !== null;
-  const [start, end] = [from || '2020-01-01', toDate || '2037-12-31'].sort();
-  const periodQuery = custom ? `range=custom&start_date=${start}&end_date=${end}` : period.query;
+  const periods = [['thisWeek', weekStart(today)], ['thisMonth', `${today.slice(0, 8)}01`], ['sinceStart', '']] as const;
+  // The open end stays before 2038: MySQL TIMESTAMP matches nothing beyond that.
+  const [start, end] = [fromDate || '2020-01-01', toDate || '2037-12-31'].sort();
+  const periodQuery = `range=custom&start_date=${start}&end_date=${end}`;
 
   useEffect(() => {
     let cancelled = false;
@@ -114,18 +114,21 @@ export function TopProductsView() {
           <Trophy className="size-5 text-rose-700 dark:text-rose-400" aria-hidden="true" /> {t('top-products')}
         </h1>
         <div className="flex gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
-          {PERIODS.map(item => (
-            <button key={item.label} type="button" aria-pressed={!custom && period === item} onClick={() => { setPeriod(item); setFrom(''); setTo(null); }} className={`rounded-md px-3 py-1.5 text-xs font-semibold ${!custom && period === item ? 'bg-white text-rose-800 shadow-xs dark:bg-slate-700 dark:text-rose-300' : 'text-slate-600 dark:text-slate-300'}`}>
-              {t(item.label)}
-            </button>
-          ))}
+          {periods.map(([label, periodStart]) => {
+            const active = fromDate === periodStart && toDate === today;
+            return (
+              <button key={label} type="button" aria-pressed={active} onClick={() => { setFrom(periodStart); setTo(null); }} className={`rounded-md px-3 py-1.5 text-xs font-semibold ${active ? 'bg-white text-rose-800 shadow-xs dark:bg-slate-700 dark:text-rose-300' : 'text-slate-600 dark:text-slate-300'}`}>
+                {t(label)}
+              </button>
+            );
+          })}
         </div>
       </header>
 
       <div className="flex flex-wrap items-end gap-3">
-        {([['fromDate', from, setFrom], ['toDate', toDate, setTo]] as const).map(([label, value, setValue]) => (
+        {([['fromDate', fromDate, setFrom], ['toDate', toDate, setTo]] as const).map(([label, value, setValue]) => (
           <label key={label} className="min-w-36 flex-1 text-xs font-semibold text-slate-600 dark:text-slate-300 sm:flex-none">{t(label)}
-            <input type="date" value={value} onChange={event => setValue(event.target.value)} className={`mt-1 block h-11 w-full rounded-lg border bg-white px-3 text-sm dark:bg-slate-950 dark:text-white ${custom && value ? 'border-rose-600' : 'border-slate-300 dark:border-slate-700'}`} />
+            <input type="date" value={value} onChange={event => setValue(event.target.value)} className="mt-1 block h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
           </label>
         ))}
         <div className="flex min-w-60 flex-1 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 focus-within:border-rose-600 dark:border-slate-700 dark:bg-slate-950">

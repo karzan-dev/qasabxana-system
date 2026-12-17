@@ -76,15 +76,18 @@ export function TopProductsView() {
   const { t, formatCurrency, getLocalizedName, refreshTrigger } = useApp();
   const [period, setPeriod] = useState<typeof PERIODS[number]>(PERIODS[0]);
   const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  const [to, setTo] = useState<string | null>(null); // null: not picked, follows today
   const [products, setProducts] = useState<TopProduct[] | null>(null);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [openId, setOpenId] = useState<number | null>(null);
 
   // A picked date overrides the period buttons; one side left empty means "no limit" on that side.
-  const custom = from !== '' || to !== '';
-  const [start, end] = [from || '2020-01-01', to || '2037-12-31'].sort();
+  // Iraq time, not the PC's: the shop PC has had a wrong time zone.
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Baghdad' });
+  const toDate = to ?? today;
+  const custom = from !== '' || to !== null;
+  const [start, end] = [from || '2020-01-01', toDate || '2037-12-31'].sort();
   const periodQuery = custom ? `range=custom&start_date=${start}&end_date=${end}` : period.query;
 
   useEffect(() => {
@@ -112,7 +115,7 @@ export function TopProductsView() {
         </h1>
         <div className="flex gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
           {PERIODS.map(item => (
-            <button key={item.label} type="button" aria-pressed={!custom && period === item} onClick={() => { setPeriod(item); setFrom(''); setTo(''); }} className={`rounded-md px-3 py-1.5 text-xs font-semibold ${!custom && period === item ? 'bg-white text-rose-800 shadow-xs dark:bg-slate-700 dark:text-rose-300' : 'text-slate-600 dark:text-slate-300'}`}>
+            <button key={item.label} type="button" aria-pressed={!custom && period === item} onClick={() => { setPeriod(item); setFrom(''); setTo(null); }} className={`rounded-md px-3 py-1.5 text-xs font-semibold ${!custom && period === item ? 'bg-white text-rose-800 shadow-xs dark:bg-slate-700 dark:text-rose-300' : 'text-slate-600 dark:text-slate-300'}`}>
               {t(item.label)}
             </button>
           ))}
@@ -120,9 +123,9 @@ export function TopProductsView() {
       </header>
 
       <div className="flex flex-wrap items-end gap-3">
-        {([['fromDate', from, setFrom], ['toDate', to, setTo]] as const).map(([label, value, setValue]) => (
+        {([['fromDate', from, setFrom], ['toDate', toDate, setTo]] as const).map(([label, value, setValue]) => (
           <label key={label} className="min-w-36 flex-1 text-xs font-semibold text-slate-600 dark:text-slate-300 sm:flex-none">{t(label)}
-            <input type="date" value={value} onChange={event => setValue(event.target.value)} className={`mt-1 block h-11 w-full rounded-lg border bg-white px-3 text-sm dark:bg-slate-950 dark:text-white ${value ? 'border-rose-600' : 'border-slate-300 dark:border-slate-700'}`} />
+            <input type="date" value={value} onChange={event => setValue(event.target.value)} className={`mt-1 block h-11 w-full rounded-lg border bg-white px-3 text-sm dark:bg-slate-950 dark:text-white ${custom && value ? 'border-rose-600' : 'border-slate-300 dark:border-slate-700'}`} />
           </label>
         ))}
         <div className="flex min-w-60 flex-1 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 focus-within:border-rose-600 dark:border-slate-700 dark:bg-slate-950">

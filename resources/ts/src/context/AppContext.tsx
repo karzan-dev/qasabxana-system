@@ -19,6 +19,7 @@ export type NavTab =
   | 'expenses'
   | 'cash-register'
   | 'reports'
+  | 'top-products'
   | 'users'
   | 'settings'
   | 'backup'
@@ -40,6 +41,7 @@ const TAB_PERMISSIONS: Record<NavTab, string> = {
   expenses: 'expenses.view',
   'cash-register': 'cash.view',
   reports: 'reports.view',
+  'top-products': 'reports.view',
   users: 'users.manage',
   settings: 'settings.view',
   backup: 'settings.manage',
@@ -131,6 +133,7 @@ const SETTINGS_DEFAULTS: AppSettings = {
 
 const TRANSLATIONS: Record<Language, Record<string, string>> = {
   ku: {
+    'top-products': 'پڕفرۆشترین کاڵا', sinceStart: 'لە سەرەتاوە',
     'damaged-products': 'خەساربوو',
     dashboard: 'داشبۆرد', pos: 'خاڵی فرۆشتن', products: 'کاڵاکان', categories: 'پۆلەکان', units: 'یەکەکان',
     cashier: 'کاشێر',
@@ -244,6 +247,7 @@ const TRANSLATIONS: Record<Language, Record<string, string>> = {
     reportStatus_CREDIT: 'قەرز', reportStatus_BANK: 'بانک', reportStatus_IN: 'هاتوو',
   },
   en: {
+    'top-products': 'Top-selling products', sinceStart: 'Since the start',
     'damaged-products': 'Damaged products',
     dashboard: 'Dashboard', pos: 'Point of sale', products: 'Products', categories: 'Categories', units: 'Units',
     cashier: 'Cashier',
@@ -354,6 +358,7 @@ const TRANSLATIONS: Record<Language, Record<string, string>> = {
     reportStatus_BANK: 'Bank', reportStatus_IN: 'In',
   },
   ar: {
+    'top-products': 'الأكثر مبيعاً', sinceStart: 'منذ البداية',
     'damaged-products': 'المنتجات التالفة',
     dashboard: 'لوحة المعلومات', pos: 'نقطة البيع', products: 'المنتجات', categories: 'الفئات', units: 'الوحدات',
     cashier: 'الكاشير',
@@ -1482,7 +1487,7 @@ const ACTIVE_TAB_STORAGE_KEY = 'supermarket.activeTab';
 const NAV_TABS: NavTab[] = [
   'dashboard', 'pos', 'cashier', 'products', 'categories', 'inventory',
   'damaged-products', 'purchases', 'returns', 'customers', 'suppliers',
-  'expenses', 'cash-register', 'reports', 'users', 'settings', 'activity-logs',
+  'expenses', 'cash-register', 'reports', 'top-products', 'users', 'settings', 'activity-logs',
 ];
 
 function readStoredUser(): User | null {

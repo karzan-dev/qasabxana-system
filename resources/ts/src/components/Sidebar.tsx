@@ -1,6 +1,6 @@
 import {
   Activity, BarChart3, Boxes, CircleDollarSign, ClipboardList, LayoutDashboard,
-  Package, PackageX, RotateCcw, Settings, ShoppingBag, ShoppingCart, Tags, Truck, Users, Wallet,
+  Package, PackageX, RotateCcw, Settings, ShoppingBag, ShoppingCart, Tags, Trophy, Truck, Users, Wallet,
 } from 'lucide-react';
 import { useApp, userCanAccessTab, type NavTab } from '../context/AppContext';
 
@@ -18,6 +18,7 @@ export const NAV_ITEMS: { id: NavTab; icon: typeof LayoutDashboard }[] = [
   { id: 'expenses', icon: CircleDollarSign },
   { id: 'cash-register', icon: Wallet },
   { id: 'reports', icon: BarChart3 },
+  { id: 'top-products', icon: Trophy },
   { id: 'users', icon: ClipboardList },
   { id: 'settings', icon: Settings },
   { id: 'backup', icon: Boxes },

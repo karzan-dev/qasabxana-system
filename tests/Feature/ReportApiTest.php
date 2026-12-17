@@ -66,6 +66,28 @@ class ReportApiTest extends TestCase
         $this->assertSame(['ACTIVE', 'Back again'], [$product->fresh()->status, $product->fresh()->name_ku]);
     }
 
+    public function test_top_products_rank_by_quantity_within_the_period(): void
+    {
+        $this->actingAs($this->createUser('MANAGER'), 'sanctum');
+        $product = $this->createProduct();
+        $other = $product->replicate()->fill(['barcode' => 'TOP-2', 'sku' => 'TOP-2']);
+        $other->save();
+        foreach ([[$product, 1], [$other, 3]] as [$item, $quantity]) {
+            $this->postJson('/api/pos/complete-sale', [
+                'items' => [['product_id' => $item->id, 'quantity' => $quantity, 'unit_price' => 10]],
+                'payment_method' => 'CARD',
+                'idempotency_key' => (string) Str::uuid(),
+            ])->assertOk();
+        }
+        $top = fn (string $period) => $this->getJson("/api/reports?report=products&{$period}&sort_by=sold_quantity&sort_direction=desc&per_page=100")
+            ->assertOk()->json('data.rows.data');
+
+        $this->assertSame([$other->id, $product->id], array_column($top('range=week'), 'id'));
+        \App\Models\Sale::query()->update(['created_at' => now()->subMonths(2)]);
+        $this->assertEquals(0, $top('range=month')[0]['sold_quantity']);
+        $this->assertEquals(3, $top('range=custom&start_date=2020-01-01&end_date=2037-12-31')[0]['sold_quantity']);
+    }
+
     public function test_invoice_numbers_continue_after_a_deleted_sale(): void
     {
         $this->actingAs($this->createUser('MANAGER'), 'sanctum');

@@ -19,6 +19,7 @@ const ExpensesView = lazy(() => import('./components/ExpensesView').then(module 
 const CashRegisterView = lazy(() => import('./components/CashRegisterView').then(module => ({ default: module.CashRegisterView })));
 const ReturnsView = lazy(() => import('./components/ReturnsView').then(module => ({ default: module.ReturnsView })));
 const ReportsView = lazy(() => import('./components/ReportsView').then(module => ({ default: module.ReportsView })));
+const TopProductsView = lazy(() => import('./components/TopProductsView').then(module => ({ default: module.TopProductsView })));
 const UsersView = lazy(() => import('./components/UsersView').then(module => ({ default: module.UsersView })));
 const SettingsView = lazy(() => import('./components/SettingsView').then(module => ({ default: module.SettingsView })));
 const BackupView = lazy(() => import('./components/BackupView').then(module => ({ default: module.BackupView })));
@@ -61,6 +62,7 @@ const MainLayout: React.FC = () => {
             {visibleTab === 'expenses' && <ExpensesView />}
             {visibleTab === 'cash-register' && <CashRegisterView />}
             {visibleTab === 'reports' && <ReportsView />}
+            {visibleTab === 'top-products' && <TopProductsView />}
             {visibleTab === 'users' && <UsersView />}
             {visibleTab === 'settings' && <SettingsView />}
             {visibleTab === 'backup' && <BackupView />}
@@ -100,6 +102,7 @@ const MainLayout: React.FC = () => {
               {visibleTab === 'expenses' && <ExpensesView />}
               {visibleTab === 'cash-register' && <CashRegisterView />}
               {visibleTab === 'reports' && <ReportsView />}
+              {visibleTab === 'top-products' && <TopProductsView />}
               {visibleTab === 'users' && <UsersView />}
               {visibleTab === 'settings' && <SettingsView />}
               {visibleTab === 'backup' && <BackupView />}
